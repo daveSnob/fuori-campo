@@ -500,7 +500,7 @@ function section(s, images) {
   let inner, count = s.count ?? s.list?.length ?? 0;
   if (s.id === 'notizia-del-giorno') {
     const [lead, ...secondary] = qualifyingNewsClusters;
-    const imageTag = item => item.image && images ? `<img src="${h(item.image)}" data-fallbacks="${h(JSON.stringify(item.images || [item.image]))}" onerror="try{var f=JSON.parse(this.dataset.fallbacks||'[]');if(f.length){this.dataset.fallbacks=JSON.stringify(f.slice(1));this.src=f[0]}else{this.hidden=true;this.parentNode.classList.add('img-failed')}}catch(e){this.hidden=true;this.parentNode.classList.add('img-failed')}" alt="Immagine della notizia: ${h(item.title)}" loading="eager">` : '<span class="news-ph" aria-hidden="true">NEWS</span>';
+    const imageTag = item => { const originals = item.images || [item.image]; const fallbacks = [...new Set(originals.filter(Boolean).flatMap(u => [u, `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\\/\\//, ''))}`]))]; return item.image && images ? `<img src="${h(item.image)}" referrerpolicy="no-referrer" data-fallbacks="${h(JSON.stringify(fallbacks))}" onerror="try{var f=JSON.parse(this.dataset.fallbacks||'[]');if(f.length){this.dataset.fallbacks=JSON.stringify(f.slice(1));this.src=f[0]}else{this.hidden=true;this.parentNode.classList.add('img-failed')}}catch(e){this.hidden=true;this.parentNode.classList.add('img-failed')}" alt="Immagine della notizia: ${h(item.title)}" loading="eager">` : '<span class="news-ph" aria-hidden="true">NEWS</span>'; };
     const newsCard = (item, main) => main ? `<article class="news-aotd">
   <a class="news-aotd-cover" href="${h(item.link)}" target="_blank" rel="noopener">${imageTag(item)}</a>
   <div class="news-aotd-body">
