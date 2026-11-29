@@ -731,7 +731,7 @@ footer .ko{color:var(--hot)}
   .list .it,.cols .list .it{grid-template-columns:minmax(0,1fr)}
   .meta .src{width:auto}
   .cols,.rumor-cols{grid-template-columns:minmax(0,1fr);gap:0}
-  .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 12px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
   .ct{font-size:15px}
   .sh h2{font-size:34px}
   /* barra dei filtri: una sola riga che scorre in orizzontale */
