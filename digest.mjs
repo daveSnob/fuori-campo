@@ -720,7 +720,8 @@ h3.sub{font:400 22px/1 var(--display);text-transform:uppercase;letter-spacing:.0
 footer{margin-top:56px;padding-top:14px;border-top:4px solid var(--ink);font:400 12px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}
 footer .ko{color:var(--hot)}
 @media (max-width:760px){
-  body{overflow-x:hidden}
+  html,body{overflow-x:hidden;overflow-y:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  #cinema-player.cp-expanded{position:relative;inset:auto;overflow:visible;margin:0;padding:0;box-shadow:none;border:0}
   .content-grid{display:flex;flex-direction:column;min-width:0}
   .content-grid main{order:1;min-width:0}
   .content-grid .news-side{display:contents;min-width:0}
