@@ -731,6 +731,7 @@ footer .ko{color:var(--hot)}
   .filters::-webkit-scrollbar{display:none}
   .cal{grid-template-columns:92px minmax(0,1fr)}
   .news-aotd{grid-template-columns:minmax(0,1fr)}
+  .news-aotd-cover{width:min(100%,240px);aspect-ratio:16/10}
   .news-aotd-secondary-list{grid-template-columns:minmax(0,1fr);gap:16px}
   .content-grid{grid-template-columns:1fr}.news-side{position:static;max-height:none;overflow:visible;padding-right:0}
 }
