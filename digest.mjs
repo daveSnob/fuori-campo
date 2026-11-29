@@ -721,8 +721,12 @@ footer{margin-top:56px;padding-top:14px;border-top:4px solid var(--ink);font:400
 footer .ko{color:var(--hot)}
 @media (max-width:760px){
   body{overflow-x:hidden}
-  .content-grid{display:block;min-width:0}
-  .content-grid main,.content-grid .news-side,.tp{min-width:0}
+  .content-grid{display:flex;flex-direction:column;min-width:0}
+  .content-grid main{order:1;min-width:0}
+  .content-grid .news-side{display:contents;min-width:0}
+  .content-grid .news-side #cinema-player{order:0}
+  .content-grid .news-side .news-box{order:2}
+  .tp{min-width:0}
   .list .it,.cols .list .it{grid-template-columns:minmax(0,1fr)}
   .meta .src{width:auto}
   .cols,.rumor-cols{grid-template-columns:minmax(0,1fr);gap:0}
