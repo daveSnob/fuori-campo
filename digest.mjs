@@ -720,6 +720,9 @@ h3.sub{font:400 22px/1 var(--display);text-transform:uppercase;letter-spacing:.0
 footer{margin-top:56px;padding-top:14px;border-top:4px solid var(--ink);font:400 12px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}
 footer .ko{color:var(--hot)}
 @media (max-width:760px){
+  body{overflow-x:hidden}
+  .content-grid{display:block;min-width:0}
+  .content-grid main,.content-grid .news-side,.tp{min-width:0}
   .list .it,.cols .list .it{grid-template-columns:minmax(0,1fr)}
   .meta .src{width:auto}
   .cols,.rumor-cols{grid-template-columns:minmax(0,1fr);gap:0}
@@ -729,6 +732,7 @@ footer .ko{color:var(--hot)}
   /* barra dei filtri: una sola riga che scorre in orizzontale */
   .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px 6px}
   .filters::-webkit-scrollbar{display:none}
+  .tabs{touch-action:pan-x;overscroll-behavior-x:contain}
   .cal{grid-template-columns:92px minmax(0,1fr)}
   .news-aotd{grid-template-columns:minmax(0,1fr)}
   .news-aotd-cover{width:min(100%,240px);aspect-ratio:16/10}
