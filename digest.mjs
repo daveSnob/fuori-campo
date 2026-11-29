@@ -545,7 +545,7 @@ ${platData.map((p, i) => `<div id="p-${p.id}" class="tp"${i ? ' hidden' : ''}>
     inner = festCount ? `${tabs('fest', 'Festival', festData.map(f => ({ id: 'f-' + f.id, name: f.name, n: f.list.length })))}
 ${festData.map((f, i) => `<div id="f-${f.id}" class="tp"${i ? ' hidden' : ''}>${list(f.list)}</div>`).join('\n')}` : '<p class="empty">Nessuna voce su festival e premi in questo periodo.</p>';
   } else inner = list(s.list);
-  return `<section id="${s.id}" class="sec"${s.keep ? ' data-keep' : ''}>
+  return `<section id="${s.id}" class="sec${s.id === 'notizie' ? ' news-box' : ''}"${s.keep ? ' data-keep' : ''}>
 <header class="sh"><h2>${h(s.title)}</h2><span class="count">${count}</span><p>${h(s.sub)}</p></header>
 ${inner}
 </section>`;
@@ -613,6 +613,7 @@ nav.toc .theme-toggle:hover{border-color:var(--ink)}
 .fnote{margin:14px 0 0;font:400 13px/1.4 var(--mono);color:var(--muted)}
 .sec{margin-top:48px}
 .content-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}.news-side{position:sticky;top:68px;min-width:0;max-height:calc(100vh - 84px);overflow-y:auto;padding-right:8px;scrollbar-width:thin}.news-side .sec{margin-top:44px}.news-side .sh{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:4px}.news-side .list{margin-top:4px}
+.news-side .news-box .list .it{display:flex;flex-direction:column;gap:4px}.news-side .news-box .list .it .body{order:1}.news-side .news-box .list .it .meta{order:2}.news-side .news-box .t{font-size:16px;line-height:1.3}.news-side .news-box .meta{font-size:11px}.news-side .news-box .meta .src{width:auto;order:1}.news-side .news-box .meta .lang{order:2}.news-side .news-box .meta time{order:3}
 .ticker{display:flex;align-items:stretch;margin:14px -16px 0;background:var(--ink);color:var(--paper);font:600 13px/1 var(--body)}
 .ticker .tk-label{flex:none;display:grid;place-items:center;padding:0 12px;background:var(--hot);color:#fff;text-decoration:none;font:700 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .ticker-clip{flex:1;min-width:0;overflow:hidden}
