@@ -334,6 +334,21 @@ const qualifyingNewsClusters = newsClusters
       sourceItems: [...new Map(cluster.items.map(i => [i.src, i])).values()]
     };
   });
+async function articleImage(url) {
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Fuori Campo image preview)' }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return '';
+    const html = await r.text();
+    const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+    return m && /^https?:\/\//i.test(m[1]) ? m[1] : '';
+  } catch { return ''; }
+}
+for (const cluster of qualifyingNewsClusters) {
+  await Promise.all(cluster.sourceItems.map(async item => { if (!item.image) item.image = await articleImage(item.link); }));
+  cluster.images = [...new Set(cluster.sourceItems.map(i => i.image).filter(Boolean))];
+  const lead = cluster.sourceItems.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+  cluster.image = lead?.image || cluster.images[0] || '';
+}
 const newsDay = qualifyingNewsClusters[0] || null;
 
 // ---------- formati ----------
@@ -500,7 +515,7 @@ function section(s, images) {
   let inner, count = s.count ?? s.list?.length ?? 0;
   if (s.id === 'notizia-del-giorno') {
     const [lead, ...secondary] = qualifyingNewsClusters;
-    const imageTag = item => { const originals = item.images || [item.image]; const fallbacks = [...new Set(originals.filter(Boolean).flatMap(u => [u, `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}`]))]; return item.image && images ? `<img src="${h(item.image)}" referrerpolicy="no-referrer" data-fallbacks="${h(JSON.stringify(fallbacks))}" onerror="try{var f=JSON.parse(this.dataset.fallbacks||'[]');if(f.length){this.dataset.fallbacks=JSON.stringify(f.slice(1));this.src=f[0]}else{this.hidden=true;this.parentNode.classList.add('img-failed')}}catch(e){this.hidden=true;this.parentNode.classList.add('img-failed')}" alt="Immagine della notizia: ${h(item.title)}" loading="eager">` : '<span class="news-ph" aria-hidden="true">NEWS</span>'; };
+    const imageTag = item => { const originals = item.images || [item.image]; const fallbacks = [...new Set(originals.filter(Boolean).flatMap(u => [u, `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}`]))]; const src = fallbacks[0] || ''; return src && images ? `<img src="${h(src)}" referrerpolicy="no-referrer" data-fallbacks="${h(JSON.stringify(fallbacks.slice(1)))}" onerror="try{var f=JSON.parse(this.dataset.fallbacks||'[]');if(f.length){this.dataset.fallbacks=JSON.stringify(f.slice(1));this.src=f[0]}else{this.hidden=true;this.parentNode.classList.add('img-failed')}}catch(e){this.hidden=true;this.parentNode.classList.add('img-failed')}" alt="Immagine della notizia: ${h(item.title)}" loading="eager">` : '<span class="news-ph" aria-hidden="true">NEWS</span>'; };
     const newsCard = (item, main) => main ? `<article class="news-aotd">
   <a class="news-aotd-cover" href="${h(item.link)}" target="_blank" rel="noopener">${imageTag(item)}</a>
   <div class="news-aotd-body">
