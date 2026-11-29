@@ -369,6 +369,15 @@ const tickerHtml = tickerNews.length ? `<div class="ticker" aria-label="Ultime n
 const rumor = pick('rumor', M.rumor);
 const rumorVideo = rumor.filter(r => r.video);
 const rumorText = rumor.filter(r => !r.video);
+const cinemaPlayerVideos = [...new Map([...trailers, ...rumorVideo].filter(v => v.vid).map(v => [v.vid, v])).values()].slice(0, 30);
+const cinemaPlayer = cinemaPlayerVideos.length ? `<section id="cinema-player" class="cinema-player">
+<header class="sh"><h2>Player</h2><span class="count" id="cp-count"></span><p>Trailer e video cinema selezionati dal digest</p></header>
+<div class="cp-controls"><button type="button" id="cp-prev">◀</button><button type="button" id="cp-next">▶</button><button type="button" id="cp-expand">Ingrandisci</button></div>
+<div class="cp-frame"><div id="cp-yt"></div></div><p class="cp-now" id="cp-now"></p><a class="cp-youtube" id="cp-youtube" href="#" target="_blank" rel="noopener">Apri su YouTube ↗</a>
+<style>.cinema-player{margin:0 0 28px}.cp-controls{display:flex;gap:7px;margin:10px 0}.cp-controls button{font:600 12px/1 var(--mono);padding:7px 10px;border:1px solid var(--rule);border-radius:999px;background:var(--chip);color:var(--ink);cursor:pointer}.cp-frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}.cp-frame iframe,#cp-yt{position:absolute;inset:0;width:100%;height:100%}.cp-now{margin:7px 0 2px;font:500 12px/1.35 var(--mono);color:var(--muted)}.cp-youtube{font:600 12px/1.4 var(--mono);color:var(--accent)}#cinema-player.cp-expanded{position:fixed;inset:6vh 8vw;z-index:80;overflow:auto;margin:0;padding:24px;background:var(--paper);box-shadow:0 18px 60px rgba(0,0,0,.35);border:1px solid var(--rule)}#cinema-player.cp-expanded .cp-frame{max-height:72vh}</style>
+<script>window.CINEMA_PLAYER=${JSON.stringify(cinemaPlayerVideos).replace(/</g, '\\u003c')};</script>
+<script>(function(){var a=window.CINEMA_PLAYER||[],i=0,p=null,ready=false;function show(n){if(!a.length)return;i=(n+a.length)%a.length;var x=a[i];document.getElementById('cp-count').textContent=(i+1)+' / '+a.length;document.getElementById('cp-now').textContent=(x.src||'')+' · '+x.title;document.getElementById('cp-youtube').href=x.link;if(ready)p.loadVideoById(x.vid)}document.getElementById('cp-prev').onclick=function(){show(i-1)};document.getElementById('cp-next').onclick=function(){show(i+1)};document.getElementById('cp-expand').onclick=function(){var b=document.getElementById('cinema-player'),o=b.classList.toggle('cp-expanded');this.textContent=o?'Riduci':'Ingrandisci'};show(0);window.onYouTubeIframeAPIReady=function(){p=new YT.Player('cp-yt',{playerVars:{rel:0,playsinline:1,modestbranding:1},events:{onReady:function(){ready=true;show(0)},onStateChange:function(e){if(e.data===YT.PlayerState.ENDED)show(i+1)}}})};var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)})();</script>
+</section>` : '';
 
 // ---------- piattaforme: canale/feed dedicato, altrimenti parole chiave (titolo; per i trailer anche la descrizione) ----------
 const PLATFORMS = (cfg.platforms || []).map(p => ({ ...p, re: new RegExp(p.match, 'i') }));
@@ -603,6 +612,7 @@ nav.toc .theme-toggle:hover{border-color:var(--ink)}
 .filters .sep{width:1px;height:20px;background:var(--rule)}
 .fnote{margin:14px 0 0;font:400 13px/1.4 var(--mono);color:var(--muted)}
 .sec{margin-top:48px}
+.content-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}.news-side{position:sticky;top:68px;min-width:0;max-height:calc(100vh - 84px);overflow-y:auto;padding-right:8px;scrollbar-width:thin}.news-side .sec{margin-top:44px}.news-side .sh{position:sticky;top:0;z-index:2;background:var(--paper);padding-top:4px}.news-side .list{margin-top:4px}
 .ticker{display:flex;align-items:stretch;margin:14px -16px 0;background:var(--ink);color:var(--paper);font:600 13px/1 var(--body)}
 .ticker .tk-label{flex:none;display:grid;place-items:center;padding:0 12px;background:var(--hot);color:#fff;text-decoration:none;font:700 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .ticker-clip{flex:1;min-width:0;overflow:hidden}
@@ -705,6 +715,7 @@ footer .ko{color:var(--hot)}
   .cal{grid-template-columns:92px minmax(0,1fr)}
   .news-aotd{grid-template-columns:minmax(0,1fr)}
   .news-aotd-secondary-list{grid-template-columns:minmax(0,1fr);gap:16px}
+  .content-grid{grid-template-columns:1fr}.news-side{position:static;max-height:none;overflow:visible;padding-right:0}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
@@ -721,7 +732,7 @@ ${tickerHtml}
   <div class="filters" role="group" aria-label="Filtri"><button type="button" id="f-onlynew" class="only" aria-pressed="false">solo nuovi</button><button type="button" id="f-onlyit" class="only" aria-pressed="false" title="Solo distributori, piattaforme e testate italiane">solo Italia</button><button type="button" id="f-all" class="reset" hidden>tutte le fonti</button><span class="sep" aria-hidden="true"></span>${sources.map(s => `<button type="button" data-src="${slug(s)}" aria-pressed="false">${h(s)}</button>`).join('')}</div>
 </details>
 <p class="fnote" id="fnote" hidden></p>
-${SECTIONS.map(s => section(s, images)).join('\n')}
+<div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie').map(s => section(s, images)).join('\n')}</main><aside class="news-side" aria-label="Player e notizie">${cinemaPlayer}${section(SECTIONS.find(s => s.id === 'notizie'), images)}</aside></div>
 <footer>
   <p>Fonti raggiunte: ${ok.filter(s => !s.name.endsWith('(YouTube)')).map(s => `${h(s.name)} (${s.n})`).join(' · ')}</p>
   <p>Canali YouTube: ${ok.filter(s => s.name.endsWith('(YouTube)')).map(s => `${h(s.name.replace(' (YouTube)', ''))} (${s.n})`).join(' · ')}</p>
