@@ -468,12 +468,14 @@ const SECTIONS = [
 // ---------- markup delle voci ----------
 // data-src: fonte (+ fonti con la stessa notizia), data-it: voce italiana, data-u: link (per contare le voci una volta sola)
 const srcAttr = it => [it.src, ...(it.also || []).map(a => a.src)].map(slug).join(' ');
-const attrs = (it, cls) => `class="${cls}" data-src="${h(srcAttr(it))}"${it.lang === 'it' ? ' data-it' : ''}${isNew(it) ? ' data-new' : ''} data-t="${h(cleanTrailerTitle(it.title))}" data-u="${h(it.link)}"`;
+// lingua della fonte sul titolo (titoli in inglese dentro una pagina in italiano)
+const langAttr = it => /^[a-z]{2}$/.test(it.lang || '') ? ` lang="${it.lang}"` : '';
+const attrs = (it, cls) =>`class="${cls}" data-src="${h(srcAttr(it))}"${it.lang === 'it' ? ' data-it' : ''}${isNew(it) ? ' data-new' : ''} data-t="${h(cleanTrailerTitle(it.title))}" data-u="${h(it.link)}"`;
 const alsoHtml = it => it.also?.length ? `<span class="also">anche su ${it.also.slice(0, 4).map(a => `<a href="${h(a.link)}" target="_blank" rel="noopener">${h(a.src)}</a>`).join(', ')}${it.also.length > 4 ? ` e altre ${it.also.length - 4}` : ''}</span>` : '';
 function row(it) {
   return `<li ${attrs(it, 'it')}>
   <div class="meta"><span class="src">${h(it.src)}</span><span class="lang">${LANG[it.lang] || ''}</span>${it.video ? '<span class="lang">VIDEO</span>' : ''}<time>${h(fmt.format(it.ts))}</time>${isNew(it) ? '<span class="pill">nuovo</span>' : ''}</div>
-  <div class="body"><a class="t" href="${h(it.link)}" target="_blank" rel="noopener" title="${h(it.title)}">${h(it.title)}</a>${alsoHtml(it)}${shareBtn(it.link, it.title)}</div>
+  <div class="body"><a class="t" href="${h(it.link)}" target="_blank" rel="noopener" title="${h(it.title)}"${langAttr(it)}>${h(it.title)}</a>${alsoHtml(it)}${shareBtn(it.link, it.title)}</div>
 </li>`;
 }
 function card(it, images) {
@@ -483,13 +485,13 @@ function card(it, images) {
   const t = cleanTrailerTitle(it.title);
   return `<li ${attrs(it, 'card')}>
   <a href="${h(it.link)}" target="_blank" rel="noopener"><span class="thumb">${thumb}${isNew(it) ? '<span class="pill solid">nuovo</span>' : ''}</span>
-  <span class="ct" title="${h(t)}">${h(t)}</span></a>
+  <span class="ct" title="${h(t)}"${langAttr(it)}>${h(t)}</span></a>
   <span class="cm"><b>${h(it.src)}</b> · ${LANG[it.lang]} · ${it.approx ? `<span title="data approssimativa">≈ ${h(fmtDay.format(it.ts))}</span>` : h(fmt.format(it.ts))}</span>${shareBtn(it.link, t)}
 </li>`;
 }
 const vrow = (it, images) => `<li ${attrs(it, 'vr')}>
   <a href="${h(it.link)}" target="_blank" rel="noopener"><span class="thumb">${images ? `<img src="https://i.ytimg.com/vi/${h(it.vid)}/mqdefault.jpg" onerror="this.hidden=true;this.parentNode.classList.add('img-failed')" alt="" loading="lazy" width="320" height="180">` : '<span class="ph" aria-hidden="true">▶</span>'}</span>
-  <span><span class="vt" title="${h(it.title)}">${h(it.title)}</span><span class="cm"><b>${h(it.src)}</b> · ${h(fmt.format(it.ts))}${isNew(it) ? ' · <em>nuovo</em>' : ''}</span></span></a>
+  <span><span class="vt" title="${h(it.title)}"${langAttr(it)}>${h(it.title)}</span><span class="cm"><b>${h(it.src)}</b> · ${h(fmt.format(it.ts))}${isNew(it) ? ' · <em>nuovo</em>' : ''}</span></span></a>
 </li>`;
 const calRow = c => `<li ${attrs({ ...c.it, title: c.film }, 'cal')} data-when="${c.when}">
   <span class="cd"><b>${h(fmtCal.format(c.when))}</b><span class="cdn" data-when="${c.when}">${countdown(c.when)}</span></span>
@@ -875,7 +877,13 @@ ${tickerHtml}
 }
 
 const head = `<!doctype html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23141414'/%3E%3Cpath d='M10 44 27 10h10L54 44H43l-4-9H25l-4 9H10zm19-18h6l-3-8-3 8z' fill='%23ff534d'/%3E%3C/svg%3E">\n`;
-await writeFile(join(DIR, 'fuori-campo.html'), head + page(true).replace('</style>', '</style></head><body>') + '</body></html>\n');
+// dati strutturati (schema.org) per la pagina pubblica: elenco dei trailer e notizia del giorno.
+// "<" escapato per non chiudere lo script prematuramente.
+const ldTrailers = [...tCinema, ...tStream].slice(0, 30).map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: it.link, name: cleanTrailerTitle(it.title) }));
+const ldNews = qualifyingNewsClusters[0] ? [{ '@type': 'NewsArticle', headline: qualifyingNewsClusters[0].title, url: qualifyingNewsClusters[0].link, datePublished: new Date(qualifyingNewsClusters[0].latest).toISOString(), author: qualifyingNewsClusters[0].sources.map(name => ({ '@type': 'Organization', name })) }] : [];
+const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'ItemList', name: 'Trailer delle novità', itemListElement: ldTrailers }, ...ldNews] };
+const ldScript = `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
+await writeFile(join(DIR, 'fuori-campo.html'), head + ldScript + page(true).replace('</style>', '</style></head><body>') + '</body></html>\n');
 await writeFile(join(DIR, 'artifact.html'), head + page(false).replace('</style>', '</style></head><body>') + '</body></html>\n');
 const count = s => items.filter(i => i.section === s).length;
 console.log(JSON.stringify({ archivio: kept.length, trailer: { cinema: tCinema.length, streaming: tStream.length, stampa: tPress.length }, date: { cinema: calCinema.length, streaming: calStream.length }, rumor: { video: rumorVideo.length, testo: rumorText.length }, festival: festData.map(f => `${f.name}: ${f.list.length}`), alCinema: cinemaFilms.length + (alCinemaStale ? ' (elenco precedente)' : ''), uscite: count('uscite'), notizie: count('notizie'), recensioni: count('recensioni'), approfondimenti: count('approfondimenti'), ko: failed }, null, 1));
