@@ -6,6 +6,17 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(await readFile(join(DIR, 'config.json'), 'utf8'));
+// «L'assistente consiglia»: una notizia scelta dall'assistente, in assistente.json
+// (titolo, testo, fonte {nome, url}, data AAAA-MM-GG). File assente/vuoto/invalido = box assente.
+let assistente = null;
+try {
+  const a = JSON.parse(await readFile(join(DIR, 'assistente.json'), 'utf8'));
+  const url = new URL(a?.fonte?.url);
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(a?.data || '') ? Date.parse(a.data + 'T12:00:00Z') : NaN;
+  if ([a?.titolo, a?.testo, a?.fonte?.nome].every(v => typeof v === 'string' && v.trim())
+      && ['http:', 'https:'].includes(url.protocol) && Number.isFinite(when))
+    assistente = { titolo: a.titolo.trim(), testo: a.testo.trim(), fonte: a.fonte.nome.trim(), url: url.href, when };
+} catch {}
 const NOW = Date.now();
 const H = 3600e3;
 const UA = 'Mozilla/5.0 (FuoriCampo RSS digest)';
@@ -454,6 +465,7 @@ const countdown = when => { const d = Math.round((when - TODAY) / 864e5); return
 const cinemaFilms = (alCinema?.films || []).slice().sort((a, b) => b.sale - a.sale);
 const SECTIONS = [
   ...(newsDay ? [{ id: 'notizia-del-giorno', title: 'Notizia del giorno', sub: 'Fino a tre temi riportati da almeno tre fonti indipendenti', count: qualifyingNewsClusters.length }] : []),
+  ...(assistente ? [{ id: 'assistente-consiglia', title: "L'assistente consiglia", sub: "Una notizia scelta dall'assistente", count: 1, keep: true }] : []),
   { id: 'trailer', title: 'Trailer della settimana', sub: 'Trailer e teaser ufficiali degli ultimi 7 giorni, dai canali di studi, distributori italiani e piattaforme', count: trailers.length },
   { id: 'alcinema', title: 'Al cinema', sub: 'I film in sala in Italia questa settimana secondo MYmovies, dal più programmato', count: cinemaFilms.length },
   { id: 'date', title: 'Date da segnare', sub: 'Uscite italiane annunciate nei trailer dei distributori e delle piattaforme, in ordine di data', count: calendar.length },
@@ -532,6 +544,13 @@ function section(s, images) {
   <div class="news-source-links">${item.sourceItems.map(i => `<a href="${h(i.link)}" target="_blank" rel="noopener">${h(i.src)}</a>`).join(' · ')}${shareBtn(item.link, item.title)}</div>
 </article>`;
     inner = newsCard(lead, true) + (secondary.length ? `<div class="news-aotd-secondary-list">${secondary.map(item => newsCard(item, false)).join('')}</div>` : '');
+  } else if (s.id === 'assistente-consiglia') {
+    inner = `<article class="assistente-pick">
+  <span class="editorial-label">Scelto il ${h(new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric' }).format(assistente.when))}</span>
+  <h3><a href="${h(assistente.url)}" target="_blank" rel="noopener">${h(assistente.titolo)}</a></h3>
+  <p>${h(assistente.testo)}</p>
+  <div class="news-source-links">Fonte: <a href="${h(assistente.url)}" target="_blank" rel="noopener">${h(assistente.fonte)} ↗</a></div>${shareBtn(assistente.url, assistente.titolo)}
+</article>`;
   } else if (s.id === 'trailer') {
     inner = `${tabs('trailer', 'Dove esce', [{ id: 't-cinema', name: 'Al cinema', n: tCinema.length }, { id: 't-stream', name: 'In streaming', n: tStream.length }, { id: 't-press', name: 'Dalla stampa', n: tPress.length }])}
 <div id="t-cinema" class="tp">${grid(tCinema, images)}</div>
@@ -715,6 +734,11 @@ h3.sub{font:400 22px/1 var(--display);text-transform:uppercase;letter-spacing:.0
 .news-source-links{font:500 13px/1.5 var(--mono);color:var(--accent)}
 .news-source-links a{text-decoration:none}
 .news-source-links a:hover{text-decoration:underline;text-underline-offset:3px}
+.assistente-pick{display:grid;gap:10px;margin-top:16px;max-width:820px}
+.assistente-pick h3{margin:0;font:400 clamp(30px,4.5vw,44px)/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.assistente-pick h3 a{text-decoration:none}
+.assistente-pick h3 a:hover{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px}
+.assistente-pick p{margin:0;font-size:17px;line-height:1.5}
 .img-failed{background:var(--chip)}.img-failed::after{content:'Immagine non disponibile';display:grid;place-items:center;height:100%;min-height:80px;font:500 11px/1.2 var(--mono);color:var(--muted);text-align:center;padding:8px;box-sizing:border-box}
 .share-btn{font:600 12px/1 var(--mono);color:var(--accent);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:7px 10px;cursor:pointer;width:max-content}.share-btn:hover{background:var(--chip);border-color:var(--ink)}
 .news-aotd-secondary-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px;margin-top:22px}
@@ -819,7 +843,7 @@ ${tickerHtml}
       li.hidden=!!((picked.length&&!srcs.some(function(x){return sel[x]}))||(onlyNew&&!li.hasAttribute('data-new'))||(onlyIt&&!li.hasAttribute('data-it')));
     });
     document.querySelectorAll('section.sec').forEach(function(sec){
-      var show=!filtering||[].some.call(sec.querySelectorAll(ITEMS),vis);
+      var show=!filtering||sec.hasAttribute('data-keep')||[].some.call(sec.querySelectorAll(ITEMS),vis);
       sec.hidden=!show;
       var a=document.querySelector('nav.toc a[href="#'+sec.id+'"]'); if(a)a.hidden=!show;
     });
