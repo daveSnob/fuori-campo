@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(await readFile(join(DIR, 'config.json'), 'utf8'));
-// «L'assistente consiglia»: una notizia scelta dall'assistente, in assistente.json
+// «Scelto da Muse»: una notizia scelta da Muse, in assistente.json
 // (titolo, testo, fonte {nome, url}, data AAAA-MM-GG). File assente/vuoto/invalido = box assente.
 let assistente = null;
 try {
@@ -465,7 +465,7 @@ const countdown = when => { const d = Math.round((when - TODAY) / 864e5); return
 const cinemaFilms = (alCinema?.films || []).slice().sort((a, b) => b.sale - a.sale);
 const SECTIONS = [
   ...(newsDay ? [{ id: 'notizia-del-giorno', title: 'Notizia del giorno', sub: 'Fino a tre temi riportati da almeno tre fonti indipendenti', count: qualifyingNewsClusters.length }] : []),
-  ...(assistente ? [{ id: 'assistente-consiglia', title: "L'assistente consiglia", sub: "Una notizia scelta dall'assistente", count: 1, keep: true }] : []),
+  ...(assistente ? [{ id: 'assistente-consiglia', title: "Scelto da Muse", sub: "Una notizia scelta da Muse, con il link alla fonte", count: 1, keep: true }] : []),
   { id: 'trailer', title: 'Trailer della settimana', sub: 'Trailer e teaser ufficiali degli ultimi 7 giorni, dai canali di studi, distributori italiani e piattaforme', count: trailers.length },
   { id: 'alcinema', title: 'Al cinema', sub: 'I film in sala in Italia questa settimana secondo MYmovies, dal più programmato', count: cinemaFilms.length },
   { id: 'date', title: 'Date da segnare', sub: 'Uscite italiane annunciate nei trailer dei distributori e delle piattaforme, in ordine di data', count: calendar.length },
