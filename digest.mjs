@@ -234,7 +234,8 @@ function parseMyMovies(html) {
       distr: txt((c.match(/Distribuzione <a [^>]*>([^<]+)<\/a>/) || [])[1]),
     });
   }
-  return [...films.values()];
+  // voci senza titolo (mancante o solo spazi): non mostrarle, ricompaiono se la fonte lo fornisce
+  return [...films.values()].filter(f => f.title.trim());
 }
 let alCinema = null, alCinemaStale = false;
 try { alCinema = JSON.parse(await readFile(ARCHIVE, 'utf8')).alCinema || null; } catch {}
@@ -462,7 +463,7 @@ const calCinema = calendar.filter(c => c.where === 'cinema');
 const calStream = calendar.filter(c => c.where === 'streaming');
 const countdown = when => { const d = Math.round((when - TODAY) / 864e5); return d <= 0 ? 'oggi' : d === 1 ? 'domani' : `tra ${d} giorni`; };
 
-const cinemaFilms = (alCinema?.films || []).slice().sort((a, b) => b.sale - a.sale);
+const cinemaFilms = (alCinema?.films || []).filter(f => String(f.title || '').trim()).slice().sort((a, b) => b.sale - a.sale);
 const SECTIONS = [
   ...(newsDay ? [{ id: 'notizia-del-giorno', title: 'Notizia del giorno', sub: 'Fino a tre temi riportati da almeno tre fonti indipendenti', count: qualifyingNewsClusters.length }] : []),
   ...(assistente ? [{ id: 'assistente-consiglia', title: "Scelto da Muse", sub: "Una notizia scelta da Muse, con il link alla fonte", count: 1, keep: true }] : []),
